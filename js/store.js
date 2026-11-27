@@ -7,7 +7,11 @@ const DEFAULTS = {
     stages: { conf: 1, talk: 1, read: 1, math: 1, hanja: 1, eng: 1, hangul: 1, art: 1 },
     tts: true,
     autoRead: true,
-    rate: 0.9,
+    rate: 1,
+    pitch: 1,
+    voiceKo: '',
+    voiceEn: '',
+    speechV: 2,
     sessionAreas: ['talk', 'read', 'math', 'hangul', 'eng', 'hanja', 'art', 'conf'],
   },
   records: [],   // {id, ts, date, actId, area, stage, title, help, note}
@@ -23,6 +27,7 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULTS);
     const s = JSON.parse(raw);
+    if (s.settings && s.settings.speechV !== 2) { s.settings.rate = 1; s.settings.speechV = 2; }
     return {
       ...structuredClone(DEFAULTS),
       ...s,

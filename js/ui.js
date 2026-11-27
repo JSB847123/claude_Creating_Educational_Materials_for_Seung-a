@@ -1,4 +1,5 @@
 import { store } from './store.js';
+import { speak as speakRaw, stopSpeak as stopRaw } from './speech.js';
 
 // ---------- DOM 도우미 ----------
 export function h(tag, attrs = {}, ...kids) {
@@ -34,33 +35,9 @@ export function fill(text) {
   return String(text).replaceAll('{name}', store.childName());
 }
 
-// ---------- 읽어 주기 (브라우저 음성 합성) ----------
-let koVoice = null, enVoice = null;
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  const vs = speechSynthesis.getVoices();
-  koVoice = vs.find(v => /ko[-_]KR/i.test(v.lang)) || vs.find(v => /^ko/i.test(v.lang)) || null;
-  enVoice = vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
-}
-if ('speechSynthesis' in window) {
-  loadVoices();
-  speechSynthesis.onvoiceschanged = loadVoices;
-}
-
-export function speak(text, lang = 'ko') {
-  if (!store.settings.tts || !('speechSynthesis' in window) || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const clean = fill(text).replace(/<[^>]+>/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '');
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = lang === 'en' ? 'en-US' : 'ko-KR';
-    const v = lang === 'en' ? enVoice : koVoice;
-    if (v) u.voice = v;
-    u.rate = lang === 'en' ? Math.min(store.settings.rate, 0.85) : store.settings.rate;
-    speechSynthesis.speak(u);
-  } catch { /* 음성 미지원 기기 */ }
-}
-export function stopSpeak() { try { speechSynthesis.cancel(); } catch { /* 무시 */ } }
+// ---------- 읽어 주기 ----------
+export function speak(text, lang = 'ko', opts) { speakRaw(text, lang, fill, opts); }
+export function stopSpeak() { stopRaw(); }
 
 export function speakBtn(text, lang = 'ko') {
   return h('button', { class: 'speak-btn', 'aria-label': '읽어 주기', onclick: e => { e.stopPropagation(); speak(text, lang); } }, '🔊');
@@ -125,7 +102,7 @@ export function toast(msg) {
 export function guide(text, mood = 'happy') {
   const line = fill(text);
   const g = h('div', { class: 'guide' }, byeol(70, mood), h('div', { class: 'bubble-say', html: line }), speakBtn(line));
-  if (store.settings.autoRead) setTimeout(() => speak(line), 250);
+  if (store.settings.autoRead) speak(line);
   return g;
 }
 

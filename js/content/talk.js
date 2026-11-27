@@ -97,7 +97,6 @@ export default {
         { who: 'friend', name: '하린', e: '👧', text: '아빠랑! 미끄럼틀도 탔어.' },
         { who: 'me', options: [{ t: '"우와, 무섭지 않았어?"', ok: true }, { t: '"나도 미끄럼틀 좋아해!"', ok: true }] },
         { who: 'friend', name: '하린', e: '👧', text: '처음엔 무서웠는데 재밌었어!' },
-        { who: 'narr', text: '공이 세 번이나 오갔어요! 이렇게 같은 주제로 이어 가요.' },
       ],
     },
     {
@@ -166,7 +165,6 @@ export default {
         { who: 'me', options: [{ t: '"나도 고래 좋아해! 무슨 색으로 칠했어?"', ok: true }, { t: '"나 배고파."', ok: false, why: '토리는 그림 이야기를 하고 있어요. 고래나 바다에 대해 말해 볼까요?' }] },
         { who: 'friend', name: '토리', e: '🐰', text: '파란색이랑 보라색! 다음에 같이 그릴래?' },
         { who: 'me', options: [{ t: '"좋아! 나는 문어 그릴래."', ok: true }, { t: '"응! 같이 그리자."', ok: true }] },
-        { who: 'narr', text: '공이 세 번 오갔어요! 대화가 쭉 이어졌어요.' },
       ],
     },
     {

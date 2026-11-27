@@ -1,4 +1,5 @@
-import { h, toast } from './ui.js';
+import { h, toast, speak } from './ui.js';
+import { voiceList, onVoicesReady } from './speech.js';
 import { store, today } from './store.js';
 import { AREAS, areaById, activitiesOf, STAGE_NAMES } from './content/index.js';
 import { renderPages, printActivities } from './print.js';
@@ -21,13 +22,37 @@ export function renderParent(app, topbar) {
   const nameIn = h('input', { type: 'text', value: s.name, placeholder: '예: 승아', maxlength: 10 });
   nameIn.onchange = () => { store.setSetting('name', nameIn.value.trim()); toast('저장했어요'); };
   const chk = (key, label) => { const c = h('input', { type: 'checkbox' }); c.checked = !!s[key]; c.onchange = () => store.setSetting(key, c.checked); return h('label', {}, c, label); };
-  const rate = h('select', {}, [['0.75', '느리게'], ['0.9', '조금 느리게'], ['1', '보통']].map(([v, l]) => h('option', { value: v, selected: String(s.rate) === v }, l)));
+  const rate = h('select', {}, [['0.85', '천천히'], ['0.95', '조금 천천히'], ['1', '보통 (권장)'], ['1.1', '조금 빠르게']].map(([v, l]) => h('option', { value: v, selected: String(s.rate) === v }, l)));
   rate.onchange = () => store.setSetting('rate', Number(rate.value));
+  const pitch = h('select', {}, [['0.95', '조금 낮게'], ['1', '보통 (권장)'], ['1.08', '조금 높게']].map(([v, l]) => h('option', { value: v, selected: String(s.pitch) === v }, l)));
+  pitch.onchange = () => store.setSetting('pitch', Number(pitch.value));
+  const koSel = h('select', { style: { maxWidth: '100%' } });
+  const enSel = h('select', { style: { maxWidth: '100%' } });
+  const fillVoices = (sel, lang, key) => {
+    const list = voiceList(lang);
+    sel.innerHTML = '';
+    if (!list.length) { sel.append(h('option', { value: '' }, '이 기기에서 음성을 찾지 못했어요')); return; }
+    list.forEach((v, k) => sel.append(h('option', { value: v.name, selected: (store.settings[key] || list[0].name) === v.name }, `${v.name}${k === 0 ? ' ★ 자동 추천' : ''}`)));
+    sel.onchange = () => store.setSetting(key, sel.value);
+  };
+  onVoicesReady(() => { fillVoices(koSel, 'ko', 'voiceKo'); fillVoices(enSel, 'en', 'voiceEn'); });
+  const test = h('button', { class: 'btn soft', style: { fontSize: '17px', minHeight: '48px' }, onclick: () => speak('안녕! 나는 별랑이야. 오늘도 천천히 같이 해 보자.') }, '한국어 들어 보기 🔊');
+  const testEn = h('button', { class: 'btn soft', style: { fontSize: '17px', minHeight: '48px' }, onclick: () => speak('Hello! Nice to meet you.', 'en') }, '영어 들어 보기 🔊');
   app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '기본 설정'),
     h('label', {}, '아이 이름', nameIn),
     chk('tts', '읽어 주기(음성) 사용'), chk('autoRead', '안내 문장 자동으로 읽기'),
-    h('label', {}, '읽기 속도', rate),
-    h('p', { class: 'note' }, '이름과 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다. 음성은 기기에 설치된 음성을 사용합니다.')));
+    h('p', { class: 'note' }, '이름과 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다.')));
+  app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '목소리 고르기'),
+    h('label', {}, '한국어 목소리', koSel), h('label', {}, '영어 목소리', enSel),
+    h('label', {}, '빠르기', rate, '높낮이', pitch),
+    h('div', { class: 'row-btns', style: { justifyContent: 'flex-start' } }, test, testEn),
+    h('p', { class: 'note' }, '목소리는 기기와 브라우저에 설치된 것만 쓸 수 있습니다. 이름에 Natural, 프리미엄, 향상된 음질, Google이 들어간 목소리가 대체로 더 자연스럽습니다. ★ 표시는 프로그램이 자동으로 고른 목소리입니다.'),
+    h('details', {}, h('summary', {}, '더 자연스러운 목소리를 설치하는 방법'),
+      h('ul', {},
+        h('li', {}, 'iPad: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(또는 다른 목소리)에서 "프리미엄" 또는 "향상된 음질"을 내려받은 뒤, 이 화면을 새로 고치고 그 목소리를 고르세요.'),
+        h('li', {}, '갤럭시 탭: 설정 → 일반 → 글자를 음성으로 변환(TTS)에서 "Google 음성 인식 및 합성"을 선택하고 한국어 음성 데이터를 설치하세요. 크롬 브라우저로 여는 것을 권합니다.'),
+        h('li', {}, 'Windows PC: Microsoft Edge로 열면 "Microsoft SunHi Online (Natural)" 같은 신경망 목소리를 쓸 수 있습니다(인터넷 연결 필요).'),
+        h('li', {}, 'Mac: 시스템 설정 → 손쉬운 사용 → 읽기 및 말하기 → 시스템 목소리 → 목소리 관리에서 한국어 프리미엄 목소리를 내려받으세요.')))));
 
   // 2. 단계와 진행
   const stageRows = AREAS.map(a => {

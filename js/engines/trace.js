@@ -189,7 +189,7 @@ export function trace(root, act, ctx) {
     root.append(h('div', { class: 'question', style: { justifyContent: 'center' } }, guided ? '빨간 점에서 시작해 주황 길을 따라 써요' : '이번엔 혼자 써 봐요! 어려우면 길이 나타나요'),
       h('div', { class: 'trace-wrap' }, pad, side), msg);
     requestAnimationFrame(fit);
-    if (guided) { speak(info.say, info.lang || 'ko'); animateAll(drawGuides); } else drawGuides();
+    if (guided) { speak(info.say, info.lang || 'ko', { queue: true }); animateAll(drawGuides); } else drawGuides();
   }
   show();
 }

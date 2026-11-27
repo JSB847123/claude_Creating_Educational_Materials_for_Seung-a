@@ -21,7 +21,7 @@ export function choice(root, act, ctx) {
     const q = h('div', { class: 'question' }, it.scene && !act.story ? h('span', { style: { fontSize: '44px' } }, it.scene) : null, h('span', {}, qText),
       it.listen ? speakBtn(it.listen, 'en') : speakBtn(qText));
     root.append(q);
-    if (it.listen) setTimeout(() => speak(it.listen, 'en'), 400);
+    if (it.listen) speak(it.listen, 'en', { queue: true });
 
     const order = it.answer === 'any' || it.keep ? it.options.map((_, k) => k) : shuffle(it.options.map((_, k) => k));
     const hint = h('div', { class: 'hint-box' }, byeol(48, 'think'), h('span', {}));
