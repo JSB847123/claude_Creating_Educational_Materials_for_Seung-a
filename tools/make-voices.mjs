@@ -114,6 +114,24 @@ async function synth(region, key, xml) {
   throw new Error('여러 번 다시 시도했지만 실패했습니다 (요청 한도 초과일 수 있음).');
 }
 
+// 지역 값이 없거나 'Korea Central'처럼 표시 이름으로 적혀 있어도 찾아 씁니다.
+// 키는 만든 지역에서만 통하므로, 흔한 지역에 목소리 목록을 요청해 응답하는 곳을 고릅니다.
+const REGIONS = ['koreacentral', 'eastus', 'japaneast', 'japanwest', 'southeastasia', 'eastasia', 'westus2', 'westus', 'westus3', 'eastus2', 'centralus', 'northcentralus', 'southcentralus', 'westeurope', 'northeurope', 'uksouth', 'francecentral', 'germanywestcentral', 'swedencentral', 'switzerlandnorth', 'australiaeast', 'centralindia', 'canadacentral', 'brazilsouth', 'koreasouth', 'westcentralus', 'qatarcentral', 'uaenorth', 'southafricanorth', 'norwayeast', 'italynorth', 'jioindiawest'];
+async function resolveRegion(key, given) {
+  const norm = given.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const tryList = norm ? [norm, ...REGIONS.filter(r => r !== norm)] : REGIONS;
+  if (!norm) console.log('AZURE_SPEECH_REGION이 비어 있어 키가 통하는 지역을 찾습니다.');
+  for (const r of tryList) {
+    try {
+      const res = await fetch(`https://${r}.tts.speech.microsoft.com/cognitiveservices/voices/list`, { headers: { 'Ocp-Apim-Subscription-Key': key } });
+      if (res.ok) { if (r !== norm) console.log(`지역: ${r} 에서 키가 확인되었습니다.`); return r; }
+      if (r === norm) console.log(`${r} 지역에서 키가 통하지 않습니다 (HTTP ${res.status}). 다른 지역을 찾습니다.`);
+    } catch { /* 없는 지역 이름 등 */ }
+  }
+  console.error('키가 통하는 지역을 찾지 못했습니다. Azure 포털의 Speech 리소스 > 키 및 엔드포인트에서 키(키 1)와 위치를 다시 확인해 주세요.');
+  process.exit(1);
+}
+
 const exists = p => access(p).then(() => true, () => false);
 
 async function main() {
@@ -125,8 +143,9 @@ async function main() {
     for (const l of lines) console.log(`- [${l.role}${l.name ? '/' + l.name : ''}] ${l.clean}`);
     return;
   }
-  const key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION;
-  if (!key || !region) { console.error('AZURE_SPEECH_KEY와 AZURE_SPEECH_REGION 환경변수가 필요합니다.'); process.exit(1); }
+  const key = (process.env.AZURE_SPEECH_KEY || '').trim();
+  if (!key) { console.error('AZURE_SPEECH_KEY 환경변수가 필요합니다.'); process.exit(1); }
+  const region = await resolveRegion(key, (process.env.AZURE_SPEECH_REGION || '').trim());
 
   // 쓰려는 목소리가 이 지역에 있는지 먼저 확인합니다.
   const available = await listVoices(region, key);
