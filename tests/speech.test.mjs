@@ -45,3 +45,12 @@ test('대화 역할 구분', () => {
   assert.equal(roleFor('friend', '선생님'), 'adult');
   assert.equal(roleFor('narr'), 'narrator');
 });
+
+import { collectLines, VOICES } from '../tools/make-voices.mjs';
+test('녹음 대상 문장: 친구·어른 대사, 이름 없는 문장만', () => {
+  const lines = collectLines(new Set(['friend', 'adult']));
+  assert.ok(lines.length > 20);
+  assert.ok(lines.every(l => !l.clean.includes('{name}')));
+  assert.ok(lines.some(l => l.role === 'friend' && l.name === '하린'));
+  assert.ok(lines.every(l => VOICES[l.lang][l.role]));
+});

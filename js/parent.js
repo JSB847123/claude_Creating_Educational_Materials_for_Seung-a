@@ -35,6 +35,7 @@ export function renderParent(app, topbar) {
     list.forEach((v, k) => sel.append(h('option', { value: v.name, selected: (store.settings[key] || list[0].name) === v.name }, `${v.name}${k === 0 ? ' ★ 자동 추천' : ''}`)));
     sel.onchange = () => store.setSetting(key, sel.value);
   };
+  const chkRec = () => { const c = h('input', { type: 'checkbox' }); c.checked = store.settings.useRecordings !== false; c.onchange = () => store.setSetting('useRecordings', c.checked); return h('label', {}, c, '녹음 파일이 있으면 녹음으로 읽기 (Azure로 만든 친구 목소리 등)'); };
   const frSel = h('select', { style: { maxWidth: '100%' } });
   const childNote = h('p', { class: 'note' });
   const fillFriend = () => {
@@ -60,6 +61,7 @@ export function renderParent(app, topbar) {
     h('p', { class: 'note' }, '이름과 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다.')));
   app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '목소리 고르기'),
     h('label', {}, '설명 목소리 (별랑이·안내)', koSel), h('label', {}, '영어 목소리', enSel),
+    chkRec(),
     h('label', {}, '친구 목소리 (핑퐁 대화)', frSel), h('label', {}, '친구 목소리 높이', frPitch), childNote,
     h('label', {}, '빠르기', rate, '높낮이', pitch),
     h('div', { class: 'row-btns', style: { justifyContent: 'flex-start' } }, test, testFr, testEn),

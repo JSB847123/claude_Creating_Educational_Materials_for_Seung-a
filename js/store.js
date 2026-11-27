@@ -14,6 +14,7 @@ const DEFAULTS = {
     voiceFriend: '',
     voiceFriendEn: '',
     friendPitch: 1.5,
+    useRecordings: true,
     speechV: 2,
     sessionAreas: ['talk', 'read', 'math', 'hangul', 'eng', 'hanja', 'art', 'conf'],
   },

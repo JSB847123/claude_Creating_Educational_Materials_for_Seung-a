@@ -133,25 +133,20 @@ export function splitSentences(text) {
 }
 
 // ---------- 녹음 파일 (선택) ----------
+// audio/manifest.json: { "역할|이름|문장": "파일.mp3" }. 역할은 narrator·friend·adult.
+// 예전 형식("문장": "파일.mp3")도 설명 목소리로 받아 줍니다.
 let manifest = null;
-if (typeof fetch !== 'undefined' && typeof window !== 'undefined') {
-  fetch('audio/manifest.json').then(r => (r.ok ? r.json() : null)).then(m => { manifest = m; }).catch(() => {});
+const manifestReady = (typeof fetch !== 'undefined' && typeof window !== 'undefined')
+  ? Promise.race([
+    fetch('audio/manifest.json').then(r => (r.ok ? r.json() : null)).then(m => { manifest = m; }).catch(() => {}),
+    new Promise(r => setTimeout(r, 1500)),
+  ])
+  : Promise.resolve();
+export function recordingKey(role, name, clean) { return `${role}|${name || ''}|${clean}`; }
+function recordedFile(role, name, clean) {
+  if (!manifest) return null;
+  return manifest[recordingKey(role, name, clean)] || manifest[recordingKey(role, '', clean)] || (role === 'narrator' ? manifest[clean] : null) || null;
 }
-let audioEl = null;
-function playRecorded(clean) {
-  const file = manifest && manifest[clean];
-  if (!file) return false;
-  try {
-    audioEl?.pause();
-    audioEl = new Audio(`audio/${file}`);
-    audioEl.play().catch(() => {});
-    return true;
-  } catch { return false; }
-}
-
-let token = 0;
-let pending = [];   // cancel 직후 잠깐 모아 두는 문장
-let flushTimer = null;
 
 function utter(text, lang, role = 'narrator', name = '') {
   const { v, pitch, rate } = voiceSetup(lang, role, name);
@@ -163,36 +158,77 @@ function utter(text, lang, role = 'narrator', name = '') {
   return u;
 }
 
+// ---------- 차례대로 읽기 ----------
+// 녹음 파일과 기기 음성이 섞여도 순서가 지켜지도록 하나의 줄로 재생합니다.
+let token = 0;
+let queueItems = [];
+let busy = false;
+let audioEl = null;
+let current = null;        // 크롬에서 utterance가 정리되어 onend가 사라지는 것을 막기 위해 붙잡아 둠
+let watchdog = null;
+let justStopped = false;
+
+function next(my) {
+  if (my !== token) return;
+  clearTimeout(watchdog);
+  busy = false; current = null;
+  pump();
+}
+
+function pump() {
+  if (busy || !queueItems.length) return;
+  busy = true;
+  const my = token;
+  const item = queueItems.shift();
+  if (item.file) {
+    try {
+      audioEl = new Audio(`audio/${item.file}`);
+      audioEl.onended = () => next(my);
+      audioEl.onerror = () => { queueItems.unshift(...item.fallback); next(my); };
+      audioEl.play().catch(() => { queueItems.unshift(...item.fallback); next(my); });
+    } catch { queueItems.unshift(...item.fallback); next(my); }
+    return;
+  }
+  if (!ok) { next(my); return; }
+  const start = () => {
+    if (my !== token) return;
+    const u = utter(item.text, item.lang, item.role, item.name);
+    current = u;
+    u.onend = () => next(my);
+    u.onerror = () => next(my);
+    // onend가 오지 않는 브라우저 대비: 글자 수로 어림한 시간이 지나면 다음으로 넘어갑니다.
+    watchdog = setTimeout(() => next(my), 2500 + item.text.length * 320);
+    speechSynthesis.speak(u);
+  };
+  // 크롬은 cancel 직후 바로 speak하면 첫 문장을 건너뛰는 일이 있어 잠깐 기다립니다.
+  if (justStopped) { justStopped = false; setTimeout(start, 80); } else start();
+}
+
 // queue: true면 앞 문장을 끊지 않고 이어서 읽습니다(대화처럼 차례로 말할 때).
 export function speak(text, lang = 'ko', fillFn = t => t, { queue = false, role = 'narrator', name = '' } = {}) {
   if (!store.settings.tts || !text) return;
   const clean = cleanForSpeech(fillFn(text));
   if (!clean) return;
-  if (!queue) {
-    stopSpeak();
-    if (playRecorded(clean)) return;
-  } else if (audioEl && !audioEl.paused && !manifest?.[clean]) {
-    // 녹음 재생 중이면 끝난 뒤 읽습니다.
-    audioEl.addEventListener('ended', () => speak(text, lang, fillFn, { role, name }), { once: true });
-    return;
-  } else if (!(ok && speechSynthesis.speaking) && !pending.length && playRecorded(clean)) return;
-  if (!ok) return;
-  for (const p of splitSentences(clean)) pending.push([p, lang, role, name]);
-  // 크롬은 cancel 직후 바로 speak하면 첫 문장을 건너뛰는 일이 있어 잠깐 모았다가 읽습니다.
-  if (!flushTimer) {
-    const my = token;
-    flushTimer = setTimeout(() => {
-      flushTimer = null;
-      if (my !== token) return;
-      for (const [p, l, r, n] of pending.splice(0)) speechSynthesis.speak(utter(p, l, r, n));
-    }, 60);
-  }
+  if (!queue) stopSpeak();
+  const my = token;
+  const enqueue = () => {
+    if (my !== token) return;
+    const tts = splitSentences(clean).map(t => ({ text: t, lang, role, name }));
+    const file = store.settings.useRecordings === false ? null : recordedFile(role, name, clean);
+    if (file) queueItems.push({ file, fallback: tts });
+    else queueItems.push(...tts);
+    pump();
+  };
+  // 녹음 목록을 처음 불러오는 동안에는 기다렸다가 순서대로 넣습니다.
+  if (manifest) enqueue(); else manifestReady.then(enqueue);
 }
 
 export function stopSpeak() {
   token++;
-  pending = [];
-  clearTimeout(flushTimer); flushTimer = null;
+  queueItems = [];
+  busy = false; current = null;
+  clearTimeout(watchdog);
+  justStopped = true;
   try { audioEl?.pause(); } catch { /* 무시 */ }
   try { if (ok) speechSynthesis.cancel(); } catch { /* 무시 */ }
 }
