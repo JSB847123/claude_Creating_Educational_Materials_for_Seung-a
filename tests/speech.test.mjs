@@ -26,3 +26,22 @@ test('자연스러운 음성을 먼저 고른다', () => {
   assert.match(vs[1].name, /프리미엄/);
   assert.match(vs[3].name, /Compact/);
 });
+
+import { friendScore, roleFor } from '../js/speech.js';
+test('친구 목소리: 어린이 > 다른 여성 > 남성 순서', () => {
+  const narrator = { name: 'Microsoft SunHi Online (Natural) - Korean (Korea)', lang: 'ko-KR' };
+  const vs = [
+    narrator,
+    { name: 'Microsoft InJoon Online (Natural) - Korean (Korea)', lang: 'ko-KR' },
+    { name: 'Microsoft SeoHyeon Online (Natural) - Korean (Korea)', lang: 'ko-KR' },
+    { name: 'Google 한국의', lang: 'ko-KR' },
+  ].sort((a, b) => friendScore(b, narrator) - friendScore(a, narrator));
+  assert.match(vs[0].name, /SeoHyeon/);
+  assert.match(vs[1].name, /Google/);
+  assert.match(vs[3].name, /InJoon/);
+});
+test('대화 역할 구분', () => {
+  assert.equal(roleFor('friend', '하린'), 'friend');
+  assert.equal(roleFor('friend', '선생님'), 'adult');
+  assert.equal(roleFor('narr'), 'narrator');
+});

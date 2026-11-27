@@ -35,6 +35,67 @@ function pickVoice(lang) {
   return list.find(v => v.name === want) || list[0] || null;
 }
 
+// ---------- 등장인물 목소리 ----------
+// 설명(별랑이·안내) 목소리와 친구 목소리를 구별합니다.
+// 1) 아이 목소리가 설치되어 있으면 그것을 씁니다(예: Microsoft SeoHyeon, Ana).
+// 2) 없으면 설명과 다른 여성 목소리를 고르고, 높낮이를 올려 어린아이처럼 들리게 합니다.
+const CHILD = /seohyeon|서현|\bana\b|child|kid|girl|아이|어린이/i;
+const MALE = /injoon|인준|hyunsu|현수|bongjin|봉진|gookmin|국민|\bmale\b|남성|guy|david|mark|james|daniel|fred|alex\b|tom\b/i;
+const FEMALE = /sunhi|선희|yuna|유나|jimin|지민|seoyeon|서연|heami|해미|sora|소라|yujin|유진|soonbok|google 한국|female|여성|samantha|zira|aria|jenny|ava|allison|susan|karen|moira|tessa|google us english/i;
+
+export function friendScore(v, narrator) {
+  const n = `${v.name} ${v.voiceURI || ''}`;
+  let s = voiceScore(v) * 0.3;
+  if (CHILD.test(n)) s += 100;
+  if (FEMALE.test(n)) s += 30;
+  if (MALE.test(n)) s -= 80;
+  if (narrator && v.name === narrator.name) s -= 25; // 같은 목소리면 높낮이로만 구별되므로 뒤로
+  return s;
+}
+
+export function childVoiceAvailable(lang = 'ko') {
+  return langVoices(lang).some(v => CHILD.test(`${v.name} ${v.voiceURI || ''}`));
+}
+
+function pickFriendVoice(lang) {
+  const list = langVoices(lang);
+  const narrator = pickVoice(lang);
+  const want = lang === 'en' ? store.settings.voiceFriendEn : store.settings.voiceFriend;
+  const chosen = list.find(v => v.name === want);
+  if (chosen) return chosen;
+  return list.slice().sort((a, b) => friendScore(b, narrator) - friendScore(a, narrator))[0] || narrator;
+}
+
+export function friendVoiceList(lang = 'ko') {
+  const narrator = pickVoice(lang);
+  return langVoices(lang).slice().sort((a, b) => friendScore(b, narrator) - friendScore(a, narrator));
+}
+
+// 친구마다 높낮이를 조금씩 달리해 서로도 구별되게 합니다.
+const CHAR_PITCH = { '하린': 1, 'Harin': 1, '토리': 0.93, 'Tori': 0.93 };
+const ADULTS = /엄마|아빠|선생님|teacher|mom|dad/i;
+
+export function roleFor(who, name = '') {
+  if (who === 'friend') return ADULTS.test(name) ? 'adult' : 'friend';
+  return 'narrator';
+}
+
+function voiceSetup(lang, role, name) {
+  const base = store.settings.rate || 1;
+  if (role === 'friend') {
+    const v = pickFriendVoice(lang);
+    const isChild = v && CHILD.test(`${v.name} ${v.voiceURI || ''}`);
+    // 아이 목소리가 아니면 높낮이를 올리고 조금 빠르게 해 어린아이 말투에 가깝게 합니다.
+    const p = isChild ? 1.05 : (store.settings.friendPitch || 1.5);
+    return { v, pitch: Math.min(2, p * (CHAR_PITCH[name] || 1)), rate: Math.min(1.4, base * (isChild ? 1 : 1.06)) };
+  }
+  if (role === 'adult') {
+    const v = pickFriendVoice(lang);
+    return { v, pitch: 1.05, rate: base * 0.97 };
+  }
+  return { v: pickVoice(lang), pitch: store.settings.pitch || 1, rate: base };
+}
+
 function loadVoices() { voices = ok ? speechSynthesis.getVoices() : []; }
 if (ok) {
   loadVoices();
@@ -92,18 +153,18 @@ let token = 0;
 let pending = [];   // cancel 직후 잠깐 모아 두는 문장
 let flushTimer = null;
 
-function utter(text, lang) {
-  const v = pickVoice(lang);
+function utter(text, lang, role = 'narrator', name = '') {
+  const { v, pitch, rate } = voiceSetup(lang, role, name);
   const u = new SpeechSynthesisUtterance(text);
   u.lang = v?.lang || (lang === 'en' ? 'en-US' : 'ko-KR');
-  if (v) u.voice = v;
-  u.rate = lang === 'en' ? Math.min(store.settings.rate, 0.9) : store.settings.rate;
-  u.pitch = store.settings.pitch || 1;
+  try { if (v) u.voice = v; } catch { /* 일부 브라우저에서 목소리 지정 실패 시 기본 목소리 */ }
+  u.rate = lang === 'en' ? Math.min(rate, 0.95) : rate;
+  u.pitch = pitch;
   return u;
 }
 
 // queue: true면 앞 문장을 끊지 않고 이어서 읽습니다(대화처럼 차례로 말할 때).
-export function speak(text, lang = 'ko', fillFn = t => t, { queue = false } = {}) {
+export function speak(text, lang = 'ko', fillFn = t => t, { queue = false, role = 'narrator', name = '' } = {}) {
   if (!store.settings.tts || !text) return;
   const clean = cleanForSpeech(fillFn(text));
   if (!clean) return;
@@ -112,18 +173,18 @@ export function speak(text, lang = 'ko', fillFn = t => t, { queue = false } = {}
     if (playRecorded(clean)) return;
   } else if (audioEl && !audioEl.paused && !manifest?.[clean]) {
     // 녹음 재생 중이면 끝난 뒤 읽습니다.
-    audioEl.addEventListener('ended', () => speak(text, lang, fillFn), { once: true });
+    audioEl.addEventListener('ended', () => speak(text, lang, fillFn, { role, name }), { once: true });
     return;
   } else if (!(ok && speechSynthesis.speaking) && !pending.length && playRecorded(clean)) return;
   if (!ok) return;
-  for (const p of splitSentences(clean)) pending.push([p, lang]);
+  for (const p of splitSentences(clean)) pending.push([p, lang, role, name]);
   // 크롬은 cancel 직후 바로 speak하면 첫 문장을 건너뛰는 일이 있어 잠깐 모았다가 읽습니다.
   if (!flushTimer) {
     const my = token;
     flushTimer = setTimeout(() => {
       flushTimer = null;
       if (my !== token) return;
-      for (const [p, l] of pending.splice(0)) speechSynthesis.speak(utter(p, l));
+      for (const [p, l, r, n] of pending.splice(0)) speechSynthesis.speak(utter(p, l, r, n));
     }, 60);
   }
 }

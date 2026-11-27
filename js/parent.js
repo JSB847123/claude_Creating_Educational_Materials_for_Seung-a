@@ -1,5 +1,5 @@
 import { h, toast, speak } from './ui.js';
-import { voiceList, onVoicesReady } from './speech.js';
+import { voiceList, friendVoiceList, childVoiceAvailable, onVoicesReady } from './speech.js';
 import { store, today } from './store.js';
 import { AREAS, areaById, activitiesOf, STAGE_NAMES } from './content/index.js';
 import { renderPages, printActivities } from './print.js';
@@ -35,7 +35,23 @@ export function renderParent(app, topbar) {
     list.forEach((v, k) => sel.append(h('option', { value: v.name, selected: (store.settings[key] || list[0].name) === v.name }, `${v.name}${k === 0 ? ' ★ 자동 추천' : ''}`)));
     sel.onchange = () => store.setSetting(key, sel.value);
   };
-  onVoicesReady(() => { fillVoices(koSel, 'ko', 'voiceKo'); fillVoices(enSel, 'en', 'voiceEn'); });
+  const frSel = h('select', { style: { maxWidth: '100%' } });
+  const childNote = h('p', { class: 'note' });
+  const fillFriend = () => {
+    const list = friendVoiceList('ko');
+    frSel.innerHTML = '';
+    if (!list.length) { frSel.append(h('option', { value: '' }, '이 기기에서 음성을 찾지 못했어요')); return; }
+    list.forEach((v, k) => frSel.append(h('option', { value: v.name, selected: (store.settings.voiceFriend || list[0].name) === v.name }, `${v.name}${k === 0 ? ' ★ 자동 추천' : ''}`)));
+    frSel.onchange = () => store.setSetting('voiceFriend', frSel.value);
+    childNote.textContent = childVoiceAvailable('ko')
+      ? '이 기기에 어린이 목소리가 있어 친구 목소리로 씁니다.'
+      : '이 기기에는 어린이 목소리가 없어서, 설명과 다른 여성 목소리를 골라 높낮이를 올려 어린아이처럼 들리게 합니다. Windows의 Edge 브라우저에는 어린이 목소리(SeoHyeon)가 있을 수 있습니다.';
+  };
+  onVoicesReady(() => { fillVoices(koSel, 'ko', 'voiceKo'); fillVoices(enSel, 'en', 'voiceEn'); fillFriend(); });
+  koSel.addEventListener('change', fillFriend);
+  const frPitch = h('select', {}, [['1.3', '조금 높게'], ['1.5', '높게 (권장)'], ['1.7', '아주 높게']].map(([v, l]) => h('option', { value: v, selected: String(store.settings.friendPitch) === v }, l)));
+  frPitch.onchange = () => store.setSetting('friendPitch', Number(frPitch.value));
+  const testFr = h('button', { class: 'btn soft', style: { fontSize: '17px', minHeight: '48px' }, onclick: () => speak('안녕! 나는 하린이야. 같이 놀자!', 'ko', { role: 'friend', name: '하린' }) }, '친구 목소리 들어 보기 🔊');
   const test = h('button', { class: 'btn soft', style: { fontSize: '17px', minHeight: '48px' }, onclick: () => speak('안녕! 나는 별랑이야. 오늘도 천천히 같이 해 보자.') }, '한국어 들어 보기 🔊');
   const testEn = h('button', { class: 'btn soft', style: { fontSize: '17px', minHeight: '48px' }, onclick: () => speak('Hello! Nice to meet you.', 'en') }, '영어 들어 보기 🔊');
   app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '기본 설정'),
@@ -43,9 +59,10 @@ export function renderParent(app, topbar) {
     chk('tts', '읽어 주기(음성) 사용'), chk('autoRead', '안내 문장 자동으로 읽기'),
     h('p', { class: 'note' }, '이름과 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다.')));
   app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '목소리 고르기'),
-    h('label', {}, '한국어 목소리', koSel), h('label', {}, '영어 목소리', enSel),
+    h('label', {}, '설명 목소리 (별랑이·안내)', koSel), h('label', {}, '영어 목소리', enSel),
+    h('label', {}, '친구 목소리 (핑퐁 대화)', frSel), h('label', {}, '친구 목소리 높이', frPitch), childNote,
     h('label', {}, '빠르기', rate, '높낮이', pitch),
-    h('div', { class: 'row-btns', style: { justifyContent: 'flex-start' } }, test, testEn),
+    h('div', { class: 'row-btns', style: { justifyContent: 'flex-start' } }, test, testFr, testEn),
     h('p', { class: 'note' }, '목소리는 기기와 브라우저에 설치된 것만 쓸 수 있습니다. 이름에 Natural, 프리미엄, 향상된 음질, Google이 들어간 목소리가 대체로 더 자연스럽습니다. ★ 표시는 프로그램이 자동으로 고른 목소리입니다.'),
     h('details', {}, h('summary', {}, '더 자연스러운 목소리를 설치하는 방법'),
       h('ul', {},
