@@ -1,0 +1,58 @@
+/* A4 학습지 (210 × 297 mm) */
+@page { size: A4 portrait; margin: 0; }
+
+.a4 {
+  width: 210mm; height: 297mm; padding: 12mm 13mm 10mm; background: #fff; color: #222;
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
+  font-family: 'Gowun Dodum', 'Malgun Gothic', sans-serif; font-size: 13pt; line-height: 1.45;
+  page-break-after: always; break-after: page;
+}
+.a4 .ph { display: flex; align-items: center; gap: 4mm; border-bottom: 0.7mm solid var(--ac, #ff8fbf); padding-bottom: 3mm; margin-bottom: 4mm; }
+.a4 .ph .tag { font-family: 'Jua', sans-serif; font-size: 11pt; color: #fff; background: var(--ac, #ff8fbf); padding: 1mm 3mm; border-radius: 3mm; }
+.a4 .ph h1 { font-family: 'Jua', sans-serif; font-size: 21pt; font-weight: 400; flex: 1; margin: 0; }
+.a4 .ph .date { font-size: 11pt; color: #666; white-space: nowrap; }
+.a4 .inst { font-size: 13.5pt; margin: 0 0 4mm; display: flex; gap: 3mm; align-items: center; }
+.a4 .body { flex: 1; display: flex; flex-direction: column; gap: 3.5mm; min-height: 0; }
+.a4 .pbox { border: 0.5mm solid #ccc; border-radius: 4mm; padding: 3mm 4mm; }
+.a4 .pstory { border: 0.6mm solid #ffd77a; background: #fffdf3; border-radius: 4mm; padding: 4mm 5mm; font-size: 16pt; line-height: 1.75; display: flex; gap: 4mm; align-items: center; }
+.a4 .pq { font-family: 'Jua', sans-serif; font-size: 15pt; margin: 1mm 0; }
+.a4 .popts { display: flex; gap: 4mm; flex-wrap: wrap; }
+.a4 .popt { border: 0.5mm solid #bbb; border-radius: 4mm; padding: 2mm 4mm; min-width: 38mm; display: flex; align-items: center; gap: 2mm; font-size: 14pt; }
+.a4 .popt .e { font-size: 22pt; }
+.a4 .pbub { border: 0.5mm solid #ccc; border-radius: 6mm; padding: 2mm 5mm; font-size: 15pt; max-width: 75%; display: flex; gap: 3mm; align-items: center; }
+.a4 .pbub.me { align-self: flex-end; background: #fff0f6; }
+.a4 .ptrace { font-size: 26pt; color: #c8c8c8; letter-spacing: 1mm; }
+.a4 .wline { border-bottom: 0.4mm solid #aaa; height: 12mm; }
+.a4 .cells { display: flex; gap: 2.5mm; flex-wrap: wrap; }
+.a4 .cell { width: 23mm; height: 23mm; border: 0.4mm solid #bbb; border-radius: 1.5mm; position: relative; background:
+  linear-gradient(#eee, #eee) center / 0.3mm 100% no-repeat, linear-gradient(#eee, #eee) center / 100% 0.3mm no-repeat; }
+.a4 .cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.a4 .order-row { display: flex; gap: 2mm; align-items: center; flex-wrap: wrap; }
+.a4 .order-row > svg { width: 15mm; height: 15mm; border: 0.3mm solid #ddd; border-radius: 1.5mm; }
+.a4 .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.a4 .mcell { border: 0.5mm solid #ddd; border-radius: 4mm; padding: 3mm; display: flex; flex-direction: column; align-items: center; gap: 2mm; font-size: 12pt; text-align: center; }
+.a4 .mcell .math-visual { font-size: 15pt; gap: 2mm; margin: 0; min-height: 0; }
+.a4 .mcell .grp { padding: 1mm 2mm; max-width: 60mm; gap: 0.5mm; }
+.a4 .mcell .op { font-size: 18pt; }
+.a4 .mcell .tenframe { grid-template-columns: repeat(5, 7mm); gap: 0.5mm; padding: 0.6mm; }
+.a4 .mcell .tenframe span { width: 7mm; height: 7mm; }
+.a4 .mcell .tenframe span i { width: 5mm; height: 5mm; }
+.a4 .mcell .eq { font-size: 18pt; margin: 0; }
+.a4 .mcell .eq .box { min-width: 12mm; border: 0.5mm solid #999; border-radius: 2mm; color: transparent; }
+.a4 .drawbox { flex: 1; border: 0.6mm dashed #bbb; border-radius: 4mm; position: relative; min-height: 40mm; }
+.a4 .drawbox svg { position: absolute; inset: 3mm; width: calc(100% - 6mm); height: calc(100% - 6mm); }
+.a4 .pf { display: flex; gap: 4mm; align-items: stretch; margin-top: 3mm; font-size: 10.5pt; color: #666; }
+.a4 .pf .friend { flex: 1; border: 0.4mm dashed #ccc; border-radius: 3mm; height: 22mm; padding: 1.5mm 3mm; }
+.a4 .pf .check { border: 0.4mm solid #ddd; border-radius: 3mm; padding: 1.5mm 3mm; line-height: 1.9; }
+.a4 .ptable { width: 100%; border-collapse: collapse; font-size: 13pt; }
+.a4 .ptable td, .a4 .ptable th { border: 0.4mm solid #ccc; padding: 3mm; height: 20mm; }
+
+#print-root { display: none; }
+
+@media print {
+  body { background: #fff; }
+  #app, .toast, .confetti { display: none !important; }
+  #print-root { display: block; }
+  .a4 { box-shadow: none !important; transform: none !important; margin: 0 !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

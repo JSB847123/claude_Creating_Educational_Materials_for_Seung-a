@@ -1,0 +1,11 @@
+{
+  "name": "byeollang-learning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "태블릿·PC 브라우저용 아이 맞춤 교육 프로그램 (빌드 없음)",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
