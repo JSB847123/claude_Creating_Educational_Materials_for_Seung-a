@@ -46,7 +46,8 @@
 설치나 빌드가 필요 없습니다.
 
 1. **GitHub Pages로 열기(권장)**: 저장소의 Settings → Pages → Source를 `Deploy from a branch`, Branch를 `main` / `/ (root)`로 저장하면 `https://jsb847123.github.io/claude_Creating_Educational_Materials_for_Seung-a/` 주소가 생깁니다. 태블릿에서 열고 "홈 화면에 추가"하면 앱처럼 쓸 수 있습니다.
-2. **내 컴퓨터에서 열기**: 이 폴더에서 `python3 -m http.server 4173`을 실행하고 브라우저에서 `http://localhost:4173`을 엽니다. (파일을 더블클릭해서 열면 브라우저 보안 정책 때문에 동작하지 않습니다.)
+2. **Vercel로 열기**: [vercel.com/new](https://vercel.com/new)에서 GitHub로 로그인하고 이 저장소를 Import합니다. Framework Preset은 `Other`, Build Command와 Output Directory는 비워 둔 채 Deploy를 누르면 됩니다(설정은 `vercel.json`에 있음). 이후 main에 push할 때마다 자동으로 다시 배포됩니다.
+3. **내 컴퓨터에서 열기**: 이 폴더에서 `python3 -m http.server 4173`을 실행하고 브라우저에서 `http://localhost:4173`을 엽니다. (파일을 더블클릭해서 열면 브라우저 보안 정책 때문에 동작하지 않습니다.)
 
 글꼴(Jua, 고운돋움)은 Google Fonts에서 불러옵니다. 인터넷이 없으면 기기 기본 글꼴로 보입니다.
 
