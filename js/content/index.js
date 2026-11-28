@@ -23,9 +23,15 @@ export const STAGE_NAMES = { 1: '1단계 (1~4주)', 2: '2단계 (5~8주)', 3: '3
 
 export const areaById = id => AREAS.find(a => a.id === id);
 
+// 어른이 만든 활동(예: 오늘 있었던 상황으로 만든 핑퐁 대화). 기기에만 저장되며 앱이 연결해 줍니다.
+let customProvider = () => [];
+export function setCustomProvider(fn) { customProvider = typeof fn === 'function' ? fn : () => []; }
+
 export function activitiesOf(areaId, stage) {
   const a = areaById(areaId);
-  return (a && a.data[stage]) ? a.data[stage].map(x => ({ ...x, area: areaId, stage })) : [];
+  const base = (a && a.data[stage]) ? a.data[stage].map(x => ({ ...x, area: areaId, stage })) : [];
+  const mine = (customProvider() || []).filter(c => c.area === areaId && c.stage === stage).map(c => ({ ...c, custom: true }));
+  return [...mine, ...base];
 }
 
 export function allActivities() {

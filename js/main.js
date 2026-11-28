@@ -1,6 +1,6 @@
 import { h, byeol, speak, stopSpeak, guide, confetti, fill, toast } from './ui.js';
 import { store, today } from './store.js';
-import { AREAS, areaById, activitiesOf, findActivity, SESSION_SLOTS, STAGE_NAMES } from './content/index.js';
+import { AREAS, areaById, activitiesOf, findActivity, SESSION_SLOTS, STAGE_NAMES, setCustomProvider } from './content/index.js';
 import { choice } from './engines/choice.js';
 import { dialog } from './engines/dialog.js';
 import { sequence, multi, starjar, breath, live } from './engines/simple.js';
@@ -8,6 +8,8 @@ import { math } from './engines/math.js';
 import { trace } from './engines/trace.js';
 import { draw } from './engines/draw.js';
 import { renderParent } from './parent.js';
+
+setCustomProvider(() => store.custom);
 
 const ENGINES = { choice, dialog, sequence, multi, starjar, breath, live, math, trace, draw };
 const app = document.getElementById('app');
@@ -116,7 +118,7 @@ function areaScreen(id) {
     for (const act of activitiesOf(id, st)) {
       const n = store.timesDone(act.id);
       list.append(h('a', { href: `#/act/${act.id}`, class: 'act-item', style: { '--c': a.color, textDecoration: 'none', color: 'inherit' } },
-        h('div', { class: 't' }, act.title, h('div', { class: 'm' }, `약 ${act.min || 5}분`)),
+        h('div', { class: 't' }, act.custom ? h('span', { class: 'mine-badge' }, '📝 우리 이야기') : null, act.title, h('div', { class: 'm' }, `약 ${act.min || 5}분`)),
         h('div', { class: 'done' }, n ? '⭐'.repeat(Math.min(n, 3)) : '○')));
     }
   };
@@ -171,11 +173,40 @@ function starsScreen() {
     h('div', { class: 'jar' }, store.stars.length ? store.stars.slice(-40).map(s => h('div', {}, h('b', {}, '⭐'), `${s.e} ${s.t}`)) : h('div', { style: { gridColumn: '1/-1' } }, '자신감 활동에서 별을 모을 수 있어요.'))));
 }
 
+// 아이가 직접 그림을 지울 수 있습니다. 한 번 더 묻고, 지운 뒤에도 이 화면에 있는 동안은 되살릴 수 있습니다.
+export function drawingCard(x, { onGone } = {}) {
+  const fig = h('figure', { class: 'kid-fig' });
+  const normal = () => {
+    fig.innerHTML = '';
+    fig.append(h('img', { src: x.img, alt: x.title }), h('figcaption', {}, `${x.title} · ${new Date(x.ts).toLocaleDateString('ko-KR')}`),
+      h('button', { class: 'del-btn', onclick: ask }, '🗑️ 지울래요'));
+  };
+  const ask = () => {
+    speak('이 그림을 지울까요?');
+    fig.innerHTML = '';
+    fig.append(h('img', { src: x.img, alt: x.title, style: { opacity: '.5' } }), h('div', { class: 'ask' }, '이 그림을 지울까요?'),
+      h('div', { class: 'del-row' },
+        h('button', { class: 'btn primary', onclick: gone }, '응, 지울래'),
+        h('button', { class: 'btn', onclick: normal }, '아니, 둘래')));
+  };
+  const gone = () => {
+    const removed = store.removeDrawing(x.ts);
+    speak('그림을 지웠어요. 또 그리고 싶을 때 언제든 그려요.');
+    fig.innerHTML = '';
+    fig.classList.add('gone');
+    fig.append(h('div', { class: 'ask' }, '지웠어요 🫧'),
+      h('button', { class: 'btn soft', onclick: () => { store.restoreDrawing(removed); fig.classList.remove('gone'); normal(); speak('그림이 다시 돌아왔어요!'); } }, '↩️ 다시 살리기'));
+    onGone && onGone();
+  };
+  normal();
+  return fig;
+}
+
 function galleryScreen() {
   app.append(topbar('🖼️ 내 그림'));
   const g = store.gallery.slice().reverse();
   app.append(h('div', { class: 'stage' },
-    g.length ? h('div', { class: 'gallery' }, g.map(x => h('figure', {}, h('img', { src: x.img, alt: x.title }), h('figcaption', {}, `${x.title} · ${new Date(x.ts).toLocaleDateString('ko-KR')}`))))
+    g.length ? h('div', { class: 'gallery kid' }, g.map(x => drawingCard(x)))
       : guide('아직 그림이 없어요. 미술 활동에서 그림을 그리면 여기에 모여요!', 'happy')));
 }
 

@@ -2,6 +2,7 @@ import { h, toast, speak } from './ui.js';
 import { voiceList, friendVoiceList, childVoiceAvailable, onVoicesReady } from './speech.js';
 import { store, today } from './store.js';
 import { AREAS, areaById, activitiesOf, STAGE_NAMES } from './content/index.js';
+import { situationPanel } from './parent-situation.js';
 import { renderPages, printActivities } from './print.js';
 
 const HELP = { self: '혼자', hint: '힌트', together: '같이', skip: '건너뜀' };
@@ -59,6 +60,7 @@ export function renderParent(app, topbar) {
     h('label', {}, '아이 이름', nameIn),
     chk('tts', '읽어 주기(음성) 사용'), chk('autoRead', '안내 문장 자동으로 읽기'),
     h('p', { class: 'note' }, '이름과 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다.')));
+  app.append(situationPanel());
   app.append(h('div', { class: 'parent-panel' }, h('h3', {}, '목소리 고르기'),
     h('label', {}, '설명 목소리 (별랑이·안내)', koSel), h('label', {}, '영어 목소리', enSel),
     chkRec(),

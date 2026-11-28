@@ -16,12 +16,14 @@ const DEFAULTS = {
     friendPitch: 1.5,
     useRecordings: true,
     speechV: 2,
+    aiPass: '',
     sessionAreas: ['talk', 'read', 'math', 'hangul', 'eng', 'hanja', 'art', 'conf'],
   },
   records: [],   // {id, ts, date, actId, area, stage, title, help, note}
   done: {},      // actId -> 완료 횟수
   stars: [],     // 별 모으기: {ts, e, t}
   gallery: [],   // {ts, title, img}
+  custom: [],    // 어른이 만든 활동: {id, area, stage, type, title, guide, turns, situation, kind, created}
 };
 
 let state = load();
@@ -80,12 +82,29 @@ export const store = {
   },
   addStar(s) { state.stars.push({ ts: Date.now(), ...s }); save(); },
   clearStars() { state.stars = []; save(); },
+  // 저장되면 그림의 ts를, 실패하면 0을 돌려줍니다.
   addDrawing(title, img) {
-    state.gallery.push({ ts: Date.now(), title, img });
+    const ts = Date.now();
+    state.gallery.push({ ts, title, img });
     if (state.gallery.length > 24) state.gallery = state.gallery.slice(-24);
+    return save() ? ts : 0;
+  },
+  removeDrawing(ts) {
+    const g = state.gallery.find(x => x.ts === ts);
+    state.gallery = state.gallery.filter(x => x.ts !== ts); save();
+    return g || null;
+  },
+  restoreDrawing(g) {
+    if (!g || state.gallery.some(x => x.ts === g.ts)) return;
+    state.gallery.push(g); state.gallery.sort((a, b) => a.ts - b.ts); save();
+  },
+  get custom() { return state.custom || []; },
+  saveCustom(act) {
+    state.custom = (state.custom || []).filter(c => c.id !== act.id);
+    state.custom.push(act);
     return save();
   },
-  removeDrawing(ts) { state.gallery = state.gallery.filter(g => g.ts !== ts); save(); },
+  removeCustom(id) { state.custom = (state.custom || []).filter(c => c.id !== id); save(); },
   exportJSON() { return JSON.stringify(state, null, 2); },
   importJSON(text) {
     const s = JSON.parse(text);

@@ -66,13 +66,35 @@ export function draw(root, act, ctx) {
     o.fillStyle = '#fff'; o.fillRect(0, 0, 640, 480);
     const img = new Image();
     const done = () => {
-      const ok = store.addDrawing(act.title, out.toDataURL('image/jpeg', 0.72));
-      if (!ok) toast('저장 공간이 가득 차서 그림을 저장하지 못했어요.');
+      const img = out.toDataURL('image/jpeg', 0.72);
+      let ts = store.addDrawing(act.title, img);
+      if (!ts) toast('저장 공간이 가득 차서 그림을 저장하지 못했어요.');
       confetti(); speak('멋진 그림이에요! 그림에 대해 이야기해 줄래요?');
       root.innerHTML = '';
-      root.append(h('div', { class: 'finish' }, byeol(100, 'happy'), h('h2', {}, '멋진 그림이에요!'),
-        h('img', { src: out.toDataURL('image/jpeg', 0.8), style: { maxWidth: '100%', width: '480px', borderRadius: '18px', boxShadow: '0 4px 16px rgba(0,0,0,.1)' }, alt: '내 그림' }),
-        h('p', {}, '무엇을 그렸는지 엄마·아빠에게 이야기해 줄래요?'),
+      const note = h('p', {}, '무엇을 그렸는지 엄마·아빠에게 이야기해 줄래요?');
+      const picture = h('img', { src: img, style: { maxWidth: '100%', width: '480px', borderRadius: '18px', boxShadow: '0 4px 16px rgba(0,0,0,.1)' }, alt: '내 그림' });
+      const delRow = h('div', { class: 'row-btns' });
+      // 마음에 들지 않으면 아이가 지울 수 있습니다. 한 번 더 묻고, 지운 뒤에도 되살릴 수 있습니다.
+      const showDel = () => {
+        delRow.innerHTML = '';
+        if (!ts) return;
+        delRow.append(h('button', { class: 'btn soft', onclick: () => {
+          speak('이 그림을 지울까요?');
+          delRow.innerHTML = '';
+          delRow.append(h('span', { class: 'ask' }, '이 그림을 지울까요?'),
+            h('button', { class: 'btn primary', onclick: () => {
+              const removed = store.removeDrawing(ts); ts = 0;
+              picture.style.opacity = '.25';
+              note.textContent = '그림을 지웠어요. 또 그리고 싶을 때 언제든 그려요.';
+              speak(note.textContent);
+              delRow.innerHTML = '';
+              delRow.append(h('button', { class: 'btn soft', onclick: () => { store.restoreDrawing(removed); ts = removed.ts; picture.style.opacity = '1'; note.textContent = '그림이 다시 돌아왔어요!'; speak(note.textContent); showDel(); } }, '↩️ 다시 살리기'));
+            } }, '응, 지울래'),
+            h('button', { class: 'btn', onclick: showDel }, '아니, 둘래'));
+        } }, '🗑️ 이 그림 지울래요'));
+      };
+      showDel();
+      root.append(h('div', { class: 'finish' }, byeol(100, 'happy'), h('h2', {}, '멋진 그림이에요!'), picture, note, delRow,
         h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: () => ctx.finish('self') }, '다음으로 ⭐'))));
     };
     img.onload = () => { o.drawImage(img, 0, 0, 640, 480); o.drawImage(canvas, 0, 0, 640, 480); done(); };
